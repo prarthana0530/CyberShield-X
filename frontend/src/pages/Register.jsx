@@ -1,256 +1,160 @@
 
-import { Link } from "react-router-dom";
-import React, { useState } from "react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 function Register() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    fullName: "",
+    full_name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    terms: false
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-
     setFormData({
       ...formData,
-      [name]: type === "checkbox" ? checked : value
+      [e.target.name]: e.target.value,
     });
-
-    setMessage("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (formData.password.length < 8) {
-      setMessage("Password must contain at least 8 characters.");
-      return;
-    }
+    setMessage("");
+    setError(false);
 
     if (formData.password !== formData.confirmPassword) {
+      setError(true);
       setMessage("Passwords do not match.");
       return;
     }
 
-    if (!formData.terms) {
+    if (!acceptedTerms) {
+      setError(true);
       setMessage("Please accept the terms and conditions.");
       return;
     }
 
-    setMessage("Registration form validated successfully!");
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost/CyberShield-X/backend/api/register.php",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: formData.full_name.trim(),
+            email: formData.email.trim(),
+            password: formData.password,
+          }),
+        }
+      );
+
+      const text = await response.text();
+      let result;
+      try {
+        result = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(result.message || "Registration failed.");
+      }
+
+      setMessage(result.message);
+
+      setFormData({
+        full_name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+      });
+
+      setTimeout(() => navigate("/"), 1500);
+
+    } catch (err) {
+      setError(true);
+      setMessage(err instanceof TypeError
+        ? "Unable to connect to the server. Check Apache/MySQL and CORS settings."
+        : err.message || "Unable to connect to server.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="login-container">
-
-      {/* LEFT SECTION */}
-
-      <div className="login-left">
-
-        <div className="brand">
-          <div className="brand-icon">🛡️</div>
-          <h2>
-            CyberShield<span>-X</span>
-          </h2>
-        </div>
-
-        <div className="login-content">
-
-          <p className="welcome-text">
-            JOIN CYBERSHIELD-X
+      <section className="auth-showcase">
+        <div className="brand"><h2>CyberShield<span>-X</span></h2></div>
+        <div className="auth-showcase-content">
+          <span className="auth-eyebrow">Built for safer decisions</span>
+          <h1>Build a safer digital routine.</h1>
+          <p>
+            Create an account to access URL analysis, threat guidance, alerts,
+            and scan reporting from a single workspace.
           </p>
-
-          <h1>
-            Your Digital
-            <span> Safety Starts Here.</span>
-          </h1>
-
-          <p className="login-description">
-            Create your account and take control
-            of your digital security. Explore
-            cybersecurity tools, monitor activities
-            and improve your online safety.
-          </p>
-
-          <div className="security-info">
-            <span>🔐</span>
-            <p>Stay Protected. Stay Informed.</p>
+          <div className="auth-feature-list">
+            <div><strong>Clear risk signals</strong><span>Review findings in understandable detail.</span></div>
+            <div><strong>Organized history</strong><span>Return to previous reports when needed.</span></div>
+            <div><strong>Practical guidance</strong><span>Learn how to respond to common threats.</span></div>
           </div>
-
         </div>
+        <p className="copyright">© 2026 CyberShield-X</p>
+      </section>
 
-        <p className="copyright">
-          © 2026 CyberShield-X. All rights reserved.
-        </p>
-
-      </div>
-
-      {/* RIGHT SECTION */}
-
-      <div className="login-right">
-
-        <div className="login-card register-card">
-
-          <div className="mobile-brand">
-            🛡️ CyberShield-X
-          </div>
-
+      <main className="auth-panel">
+        <div className="login-card auth-card register-card">
+          <div className="mobile-brand">CyberShield<span>-X</span></div>
           <div className="form-heading">
-            <h2>Create Account</h2>
-            <p>
-              Join CyberShield-X and secure your digital world.
-            </p>
+            <span className="auth-form-kicker">Create account</span>
+            <h2>Start your security workspace</h2>
+            <p>Enter your details to create an account.</p>
           </div>
 
           <form onSubmit={handleSubmit}>
-
-            {/* FULL NAME */}
-
             <div className="input-group">
-              <label>Full Name</label>
-
-              <input
-                type="text"
-                name="fullName"
-                placeholder="Enter your full name"
-                value={formData.fullName}
-                onChange={handleChange}
-                autoComplete="name"
-                required
-              />
+              <label htmlFor="full_name">Full name</label>
+              <input id="full_name" type="text" name="full_name" placeholder="Your full name" value={formData.full_name} onChange={handleChange} maxLength={100} required />
             </div>
-
-            {/* EMAIL */}
-
             <div className="input-group">
-              <label>Email Address</label>
-
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter your email address"
-                value={formData.email}
-                onChange={handleChange}
-                autoComplete="email"
-                required
-              />
+              <label htmlFor="register_email">Email address</label>
+              <input id="register_email" type="email" name="email" placeholder="you@example.com" value={formData.email} onChange={handleChange} maxLength={150} required />
             </div>
-
-            {/* PASSWORD */}
-
             <div className="input-group">
-              <label>Password</label>
-
-              <div className="password-field">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="Create a password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  autoComplete="new-password"
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="show-password"
-                  onClick={() =>
-                    setShowPassword(!showPassword)
-                  }
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
+              <label htmlFor="register_password">Password</label>
+              <input id="register_password" type={showPassword ? "text" : "password"} name="password" placeholder="Minimum 8 characters" value={formData.password} onChange={handleChange} minLength={8} maxLength={72} required />
             </div>
-
-            {/* CONFIRM PASSWORD */}
-
             <div className="input-group">
-              <label>Confirm Password</label>
-
-              <div className="password-field">
-                <input
-                  type={
-                    showConfirmPassword ? "text" : "password"
-                  }
-                  name="confirmPassword"
-                  placeholder="Confirm your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  autoComplete="new-password"
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="show-password"
-                  onClick={() =>
-                    setShowConfirmPassword(!showConfirmPassword)
-                  }
-                >
-                  {showConfirmPassword ? "Hide" : "Show"}
-                </button>
-              </div>
+              <label htmlFor="confirmPassword">Confirm password</label>
+              <input id="confirmPassword" type={showPassword ? "text" : "password"} name="confirmPassword" placeholder="Re-enter your password" value={formData.confirmPassword} onChange={handleChange} required />
             </div>
 
-            {/* TERMS */}
+            <label className="auth-check">
+              <input type="checkbox" checked={showPassword} onChange={() => setShowPassword(!showPassword)} />
+              Show passwords
+            </label>
+            <label className="auth-check">
+              <input type="checkbox" checked={acceptedTerms} onChange={() => setAcceptedTerms(!acceptedTerms)} />
+              I accept the terms and conditions.
+            </label>
 
-            <div className="terms-section">
-              <label>
-                <input
-                  type="checkbox"
-                  name="terms"
-                  checked={formData.terms}
-                  onChange={handleChange}
-                />
-
-                <span>
-                  I agree to the Terms and Conditions
-                </span>
-              </label>
-            </div>
-
-            {/* MESSAGE */}
-
-            {message && (
-              <p className="form-message" role="status">
-                {message}
-              </p>
-            )}
-
-            {/* REGISTER BUTTON */}
-
-            <button
-              type="submit"
-              className="login-button"
-            >
-              Create Account →
-            </button>
-
+            {message && <p role="status" style={{ color: error ? "#ff91a2" : "#75e6b4" }}>{message}</p>}
+            <button type="submit" disabled={loading}>{loading ? "Creating Account..." : "Create Account"}</button>
           </form>
 
-          <div className="register-link">
-            Already have an account?
-            <Link to="/"> Sign In</Link>
-          </div>
-
-          <div className="secure-note">
-            🔐 Your security matters to us.
-          </div>
-
+          <p className="auth-switch">Already have an account? <Link to="/">Sign in</Link></p>
         </div>
-
-      </div>
-
+      </main>
     </div>
   );
 }

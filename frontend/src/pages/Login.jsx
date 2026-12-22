@@ -1,74 +1,106 @@
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
 function Login() {
-  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError(false);
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost/CyberShield-X/backend/api/login.php",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const text = await response.text();
+      let result;
+      try {
+        result = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Login failed.");
+      }
+
+      if (result.user) {
+        localStorage.setItem("cybershield_user", JSON.stringify(result.user));
+      }
+      setMessage("Login successful! Redirecting...");
+      setTimeout(() => navigate("/dashboard"), 300);
+
+    } catch (err) {
+      setError(true);
+      setMessage(err instanceof TypeError
+        ? "Unable to connect to the server. Check Apache/MySQL and CORS settings."
+        : err.message || "Unable to connect to the server.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="login-container">
 
-      {/* Left Section */}
-      <div className="login-left">
-
-        <div className="brand">
-          <div className="brand-icon">🛡️</div>
-          <h2>CyberShield<span>-X</span></h2>
-        </div>
-
-        <div className="login-content">
-          <p className="welcome-text">WELCOME BACK</p>
-
-          <h1>
-            Secure Your Digital
-            <span> World.</span>
-          </h1>
-
-          <p className="login-description">
-            Your security journey starts here.
-            Monitor threats, protect your data
-            and stay one step ahead of cyber risks.
+      <section className="auth-showcase">
+        <div className="brand"><h2>CyberShield<span>-X</span></h2></div>
+        <div className="auth-showcase-content">
+          <span className="auth-eyebrow">Security operations platform</span>
+          <h1>Know what to trust before you click.</h1>
+          <p>
+            Scan URLs, review security alerts, and keep a clear view of digital
+            risk from one professional workspace.
           </p>
-
-          <div className="security-info">
-            <span>🔒</span>
-            <p>Your Security. Our Priority.</p>
+          <div className="auth-feature-list">
+            <div><strong>URL analysis</strong><span>Inspect potentially risky web addresses.</span></div>
+            <div><strong>Threat intelligence</strong><span>Understand and prepare for common attacks.</span></div>
+            <div><strong>Security reports</strong><span>Keep scan history organized and accessible.</span></div>
           </div>
         </div>
+        <p className="copyright">© 2026 CyberShield-X. All rights reserved.</p>
+      </section>
 
-        <p className="copyright">
-          © 2026 CyberShield-X. All rights reserved.
-        </p>
-
-      </div>
-
-      {/* Right Section */}
-      <div className="login-right">
-
-        <div className="login-card">
-
-          <div className="mobile-brand">
-            🛡️ CyberShield-X
-          </div>
-
+      <main className="auth-panel">
+        <div className="login-card auth-card">
+          <div className="mobile-brand">CyberShield<span>-X</span></div>
           <div className="form-heading">
-            <h2>Welcome Back!</h2>
-            <p>Sign in to access your security dashboard.</p>
+            <span className="auth-form-kicker">Welcome back</span>
+            <h2>Sign in to your workspace</h2>
+            <p>Enter your account details to continue.</p>
           </div>
 
-                <form
-        onSubmit={(e) => {
-            e.preventDefault();
-            navigate("/dashboard");
-        }}
->
+          <form onSubmit={handleSubmit}>
 
             <div className="input-group">
               <label>Email Address</label>
+
               <input
                 type="email"
                 placeholder="Enter your email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={150}
                 required
               />
             </div>
@@ -80,6 +112,8 @@ function Login() {
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                 />
 
@@ -99,11 +133,30 @@ function Login() {
                 Remember me
               </label>
 
-              <a href="#forgot">Forgot Password?</a>
+              <span className="forgot-disabled">
+                Forgot Password?
+              </span>
             </div>
 
-            <button type="submit" className="login-button">
-              Sign In →
+            {message && (
+              <p
+                role="status"
+                style={{
+                  color: error ? "#dc3545" : "#198754",
+                  fontSize: "13px",
+                  marginBottom: "12px",
+                }}
+              >
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
+              {loading ? "Signing In..." : "Sign In"}
             </button>
 
           </form>
@@ -114,12 +167,11 @@ function Login() {
           </div>
 
           <div className="secure-note">
-            🔐 Your information is protected.
+            Your information is protected.
           </div>
 
         </div>
-
-      </div>
+      </main>
 
     </div>
   );
